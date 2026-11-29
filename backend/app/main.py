@@ -1,6 +1,7 @@
 import csv
 import os
 import threading
+from contextlib import asynccontextmanager
 from typing import List
 
 from fastapi import FastAPI, HTTPException
@@ -8,9 +9,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from . import model
+from .db import Base, SessionLocal, engine
 from .features import N_FEATURES, landmarks_to_features
+from .routers import lessons, users
+from .seed import seed_lessons
 
-app = FastAPI(title="ASL App API")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Dev convenience: create tables and sync lessons on startup.
+    # (When the schema starts changing on a shared database, switch to Alembic migrations.)
+    Base.metadata.create_all(engine)
+    with SessionLocal() as db:
+        seed_lessons(db)
+    yield
+
+
+app = FastAPI(title="ASL App API", lifespan=lifespan)
+app.include_router(users.router)
+app.include_router(lessons.router)
 
 app.add_middleware(
     CORSMiddleware,

@@ -1,0 +1,12 @@
+[
+  {"slug": "alphabet-1", "title": "Alphabet 1", "description": "Letters A to H",
+   "signs": ["A", "B", "C", "D", "E", "F", "G", "H"]},
+  {"slug": "alphabet-2", "title": "Alphabet 2", "description": "Letters I to Q (J involves motion, so it comes later)",
+   "signs": ["I", "K", "L", "M", "N", "O", "P", "Q"]},
+  {"slug": "alphabet-3", "title": "Alphabet 3", "description": "Letters R to Y (Z involves motion, so it comes later)",
+   "signs": ["R", "S", "T", "U", "V", "W", "X", "Y"]},
+  {"slug": "numbers", "title": "Numbers", "description": "Numbers 0 to 9",
+   "signs": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]},
+  {"slug": "greetings", "title": "Greetings", "description": "Common words and phrases (placeholder list: edit freely)",
+   "signs": ["HELLO", "THANK_YOU", "YES", "NO", "HELP", "PLEASE"]}
+]

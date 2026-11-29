@@ -7,3 +7,8 @@ pandas>=2.1
 mediapipe>=0.10.14
 opencv-python-headless>=4.9
 httpx>=0.27
+sqlalchemy>=2.0
+tzdata
+pytest>=8.0
+# Uncomment when you move from SQLite to PostgreSQL:
+# psycopg[binary]>=3.1
