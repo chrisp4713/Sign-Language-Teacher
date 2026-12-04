@@ -8,6 +8,12 @@ const FALLBACK_LESSONS = [
   { slug: "alphabet-1", title: "Alphabet 1", signs: ["A", "B", "C", "D", "E", "F", "G", "H"] },
 ];
 
+const SUPPORTED_SLUGS = ["alphabet-1", "alphabet-2", "alphabet-3"];
+
+function isLessonLocked(lesson) {
+  return !SUPPORTED_SLUGS.includes((lesson?.slug || "").toLowerCase());
+}
+
 function shuffle(items) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -89,6 +95,7 @@ export default function Quiz({ user }) {
   const [results, setResults] = useState([]);
   const [saveError, setSaveError] = useState("");
   const [quizSaved, setQuizSaved] = useState(false);
+  const [lockedNotice, setLockedNotice] = useState("");
 
   const answeredRef = useRef(false);
   const { prediction, error, onHand } = useSignPredictor();
@@ -97,8 +104,9 @@ export default function Quiz({ user }) {
     getLessons()
       .then((data) => {
         const list = Array.isArray(data) && data.length > 0 ? data : FALLBACK_LESSONS;
+        const firstUnlocked = list.find((l) => !isLessonLocked(l)) || list[0];
         setLessons(list);
-        setSelectedSlug(list[0].slug);
+        setSelectedSlug(firstUnlocked.slug);
       })
       .catch(() => {
         setLessons(FALLBACK_LESSONS);
@@ -109,8 +117,19 @@ export default function Quiz({ user }) {
   const currentLesson = lessons.find((l) => l.slug === selectedSlug) || lessons[0];
   const targetSign = queue[index];
 
+  function selectLesson(lesson) {
+    if (isLessonLocked(lesson)) {
+      setLockedNotice(
+        `${lesson.title || lesson.slug} is locked for this iteration — we plan to add Numbers and Greetings in the next iteration!`
+      );
+      return;
+    }
+    setLockedNotice("");
+    setSelectedSlug(lesson.slug);
+  }
+
   function startQuiz() {
-    if (!currentLesson?.signs?.length) return;
+    if (!currentLesson?.signs?.length || isLessonLocked(currentLesson)) return;
     setQueue(shuffle(currentLesson.signs));
     setIndex(0);
     setFeedback(null);
@@ -226,7 +245,11 @@ export default function Quiz({ user }) {
                 </div>
               </div>
 
-              <button className="primary quiz-start-btn" onClick={startQuiz} disabled={!currentLesson}>
+              <button
+                className="primary quiz-start-btn"
+                onClick={startQuiz}
+                disabled={!currentLesson || isLessonLocked(currentLesson)}
+              >
                 Start Quiz
               </button>
             </>
@@ -316,26 +339,49 @@ export default function Quiz({ user }) {
 
           <div className="lesson-grid">
             {lessons.map((l) => {
-              const isSelected = l.slug === selectedSlug;
+              const locked = isLessonLocked(l);
+              const isSelected = !locked && l.slug === selectedSlug;
+
               return (
                 <button
                   key={l.slug}
                   type="button"
-                  className={isSelected ? "lesson-card selected" : "lesson-card"}
-                  onClick={() => setSelectedSlug(l.slug)}
+                  className={`lesson-card${isSelected ? " selected" : ""}${locked ? " locked" : ""}`}
+                  onClick={() => selectLesson(l)}
+                  aria-disabled={locked}
                 >
                   <div className="lesson-card-top">
                     <span className="lesson-card-icon">{getLessonBadge(l)}</span>
-                    {isSelected && <span className="lesson-check" aria-hidden="true">✓</span>}
+                    {locked ? (
+                      <span className="lesson-lock" aria-hidden="true">🔒</span>
+                    ) : (
+                      isSelected && <span className="lesson-check" aria-hidden="true">✓</span>
+                    )}
                   </div>
                   <div>
                     <div className="lesson-card-title">{l.title || l.slug}</div>
-                    <div className="lesson-card-count">{l.signs?.length || 0} signs</div>
+                    <div className="lesson-card-count">
+                      {locked ? "Next iteration" : `${l.signs?.length || 0} signs`}
+                    </div>
                   </div>
                 </button>
               );
             })}
           </div>
+
+          {lockedNotice && (
+            <div className="locked-notice" role="status">
+              <span>🔒 {lockedNotice}</span>
+              <button
+                type="button"
+                className="locked-notice-close"
+                onClick={() => setLockedNotice("")}
+                aria-label="Dismiss message"
+              >
+                ✕
+              </button>
+            </div>
+          )}
         </section>
       )}
     </>

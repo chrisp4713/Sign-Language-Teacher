@@ -1,7 +1,34 @@
 import { useEffect, useState } from "react";
 import { getStrugglingSigns, getUserProgress, getUserSigns } from "../lib/api.js";
 
-export default function Progress({ user }) {
+function toPercent(accuracy) {
+  if (accuracy === undefined || accuracy === null) return 0;
+  const raw = accuracy <= 1 ? accuracy * 100 : accuracy;
+  return Math.max(0, Math.min(100, Math.round(raw)));
+}
+
+function StreakIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2c.5 3.5-2 5.5-2 8.5a2 2 0 0 0 4 0c0-1.5-.8-2.8-1-3.5 2.5 1.5 5 4.2 5 8a6 6 0 0 1-12 0c0-4.2 3-7.5 6-13z" />
+    </svg>
+  );
+}
+
+function TrophyIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+      <path d="M4 22h16" />
+      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+    </svg>
+  );
+}
+
+export default function Progress({ user, onPracticeSign }) {
   const [progress, setProgress] = useState(null);
   const [struggling, setStruggling] = useState([]);
   const [signs, setSigns] = useState([]);
@@ -41,7 +68,9 @@ export default function Progress({ user }) {
     return (
       <section className="panel">
         <h2>Your Progress</h2>
-        <p className="muted">Sign in with your username at the top to view your streak, completed lessons, and sign accuracy.</p>
+        <p className="muted">
+          Sign in with your username at the top to view your streak, completed lessons, and sign accuracy.
+        </p>
       </section>
     );
   }
@@ -59,107 +88,145 @@ export default function Progress({ user }) {
   const totalLessons = progress?.total_lessons;
 
   return (
-    <section className="panel">
-      <h2>Progress for {user.username}</h2>
+    <div>
+      <h2 className="progress-heading">Progress for {user.username}</h2>
+
       {loading && <p className="muted">Loading stats...</p>}
       {error && <p className="error">{error}</p>}
 
       {progress && !loading && (
-        <>
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginBottom: "16px" }}>
-            <div className="chip" style={{ padding: "12px 16px", cursor: "default" }}>
-              <strong>{streak} day{streak === 1 ? "" : "s"}</strong>
-              <div className="muted">Current streak</div>
+        <div className="progress-kpi-grid">
+          {/* Card 1: Current Streak */}
+          <div className="progress-kpi-card">
+            <div className="kpi-icon-circle streak">
+              <StreakIcon />
+            </div>
+            <div>
+              <div className="kpi-value">
+                {streak} day{streak === 1 ? "" : "s"}
+              </div>
+              <div className="kpi-label">Current streak</div>
               {longestStreak !== undefined && (
-                <div className="muted" style={{ fontSize: "0.8rem" }}>Best: {longestStreak}d</div>
+                <div className="kpi-sub">
+                  Best: {longestStreak} day{longestStreak === 1 ? "" : "s"}
+                </div>
               )}
-            </div>
-
-            <div className="chip" style={{ padding: "12px 16px", cursor: "default" }}>
-              <strong>{learnedCount}</strong>
-              <div className="muted">Signs learned</div>
-            </div>
-
-            <div className="chip" style={{ padding: "12px 16px", cursor: "default" }}>
-              <strong>
-                {completedCount}
-                {totalLessons !== undefined ? ` / ${totalLessons}` : ""}
-              </strong>
-              <div className="muted">Lessons completed</div>
             </div>
           </div>
 
-          {completedLessons.length > 0 && (
-            <div style={{ marginBottom: "16px" }}>
-              <h3>Completed Lessons</h3>
-              <div className="letters">
-                {completedLessons.map((lesson, idx) => (
-                  <span key={idx} className="chip active" style={{ cursor: "default" }}>
-                    {typeof lesson === "string" ? lesson : lesson.title || lesson.slug}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {learnedList.length > 0 && (
-            <div style={{ marginBottom: "16px" }}>
-              <h3>Learned Signs</h3>
-              <div className="letters">
+          {/* Card 2: Signs Learned */}
+          <div className="progress-kpi-card stacked">
+            {learnedList.length > 0 ? (
+              <div className="learned-pills-row">
                 {learnedList.map((s) => (
-                  <span key={s} className="chip" style={{ cursor: "default" }}>
+                  <span key={s} className="learned-sign-pill">
                     {s}
                   </span>
                 ))}
               </div>
+            ) : (
+              <div className="kpi-value">{learnedCount}</div>
+            )}
+            <div className="kpi-label">Signs learned</div>
+          </div>
+
+          {/* Card 3: Lessons Completed */}
+          <div className="progress-kpi-card">
+            <div className="kpi-icon-circle trophy">
+              <TrophyIcon />
             </div>
-          )}
-        </>
-      )}
-
-      {struggling.length > 0 && (
-        <div style={{ marginBottom: "16px" }}>
-          <h3>Needs Extra Practice</h3>
-          <ul>
-            {struggling.map((item) => {
-              const acc =
-                item.accuracy !== undefined
-                  ? `${Math.round(item.accuracy * (item.accuracy <= 1 ? 100 : 1))}%`
-                  : null;
-              return (
-                <li key={item.sign}>
-                  <strong>{item.sign}</strong>
-                  {acc ? ` — ${acc} accuracy` : ""}
-                  {item.attempts !== undefined ? ` (${item.attempts} attempts)` : ""}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
-      {signs.length > 0 && (
-        <div>
-          <h3>All Practiced Signs</h3>
-          <div className="letters">
-            {signs.map((item) => {
-              const acc =
-                item.accuracy !== undefined
-                  ? `${Math.round(item.accuracy * (item.accuracy <= 1 ? 100 : 1))}%`
-                  : "";
-              return (
-                <span key={item.sign} className="chip" style={{ cursor: "default" }}>
-                  <strong>{item.sign}</strong> {acc && `· ${acc}`}
-                </span>
-              );
-            })}
+            <div>
+              <div className="kpi-value">
+                {completedCount}
+                {totalLessons !== undefined ? ` / ${totalLessons}` : ""}
+              </div>
+              <div className="kpi-label">Lessons completed</div>
+              <div className="kpi-sub">Score 70% or higher in a quiz</div>
+            </div>
           </div>
         </div>
       )}
 
-      {!loading && !error && !progress && signs.length === 0 && (
-        <p className="muted">No practice data yet. Try a few signs in Learn or take a Quiz!</p>
+      {!loading && (struggling.length > 0 || signs.length > 0) && (
+        <div className="progress-main-grid">
+          {/* Left Column: Needs Extra Practice */}
+          <section className="progress-section-card">
+            <h3 className="progress-pill-title">Needs extra practice</h3>
+
+            {struggling.length > 0 ? (
+              <div className="practice-list">
+                {struggling.map((item) => {
+                  const pct = toPercent(item.accuracy);
+                  return (
+                    <div key={item.sign} className="practice-row">
+                      <div className="practice-sign-badge">{item.sign}</div>
+
+                      <div className="practice-meta">
+                        <div className="practice-stats">
+                          <span>{pct}% accuracy</span>
+                          {item.attempts !== undefined && (
+                            <span>
+                              {item.attempts} attempt{item.attempts === 1 ? "" : "s"}
+                            </span>
+                          )}
+                        </div>
+                        <div className="practice-bar-track">
+                          <div className="practice-bar-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="practice-btn"
+                        onClick={() => onPracticeSign?.(item.sign)}
+                      >
+                        Practice
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="muted">No struggling signs right now—nice work!</p>
+            )}
+          </section>
+
+          {/* Right Column: All Practiced Signs */}
+          <section className="progress-section-card">
+            <h3 className="progress-pill-title">All practiced signs</h3>
+            <p className="practiced-caption">Aqua tiles are at or above the 70% pass mark.</p>
+
+            {signs.length > 0 ? (
+              <div className="sign-tile-grid">
+                {signs.map((item) => {
+                  const pct = toPercent(item.accuracy);
+                  const mastered = pct >= 70;
+                  return (
+                    <div
+                      key={item.sign}
+                      className={`sign-tile${mastered ? " mastered" : ""}`}
+                    >
+                      <div className="sign-tile-label">{item.sign}</div>
+                      <div className="sign-tile-pct">{pct}%</div>
+                      <div className="sign-tile-bar">
+                        <div className="sign-tile-fill" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="muted">No practiced signs recorded yet.</p>
+            )}
+          </section>
+        </div>
       )}
-    </section>
+
+      {!loading && !error && !progress && signs.length === 0 && (
+        <section className="panel">
+          <p className="muted">No practice data yet. Try a few signs in Learn or take a Quiz!</p>
+        </section>
+      )}
+    </div>
   );
 }
