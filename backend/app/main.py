@@ -2,7 +2,7 @@ import csv
 import os
 import threading
 from contextlib import asynccontextmanager
-from typing import List
+from typing import List, Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -59,19 +59,21 @@ def _features(payload: HandPayload):
 @app.get("/health")
 def health():
     bundle = model.load_bundle()
+    digits = model.load_bundle("digits")
     return {
         "status": "ok",
         "model_loaded": bundle is not None,
+        "digit_classes": [str(c) for c in digits["classes"]] if digits else [],
         "classes": [str(c) for c in bundle["classes"]] if bundle else [],
     }
 
 
 @app.post("/predict")
-def predict(payload: HandPayload):
-    result = model.predict(_features(payload))
+def predict(payload: HandPayload, vocabulary: Literal["alphabet", "digits"] = "alphabet"):
+    result = model.predict(_features(payload), vocabulary=vocabulary)
     if result is None:
         raise HTTPException(
-            503, "No trained model found. Run scripts.extract_landmarks then scripts.train."
+            503, f"No trained model for {vocabulary}. See docs/datasets.md."
         )
     return result
 

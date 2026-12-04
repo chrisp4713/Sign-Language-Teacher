@@ -17,9 +17,9 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
-Check http://localhost:8000/health. `model_loaded: false` is expected until you train.
+Check http://localhost:8000/health. The bundled models expose 24 static letters in `classes` and 10 digits in `digit_classes`. Use Python 3.11 or 3.12 for the pinned scikit-learn version. See [model evaluation and rebuilding](docs/datasets.md#bundled-models).
 
-## 2. Get data and train (first milestone)
+## 2. Optional training with your own recordings
 
 1. Download the Kaggle ASL Alphabet dataset (see `docs/datasets.md`) and unzip it so images are at
    `backend/data/raw/asl_alphabet_train/asl_alphabet_train/<A-Z>/*.jpg`
