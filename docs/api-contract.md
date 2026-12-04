@@ -41,3 +41,12 @@ Lessons come from `backend/app/lessons_seed.json` and sync into the DB on every 
 - **Struggling**: 5+ attempts and under 60% accuracy (`STRUGGLE_MIN_ATTEMPTS`, `STRUGGLE_MAX_ACCURACY`)
 - **Quiz passed**: score/total >= 0.7 (`PASS_RATIO`)
 - **Streak**: consecutive days with any attempt or quiz; stays alive through yesterday
+
+### Selecting a recognition vocabulary
+
+Send the usual 21 XYZ landmarks and handedness to `POST /predict` for letters.
+For a number lesson, send the same payload to `POST /predict?vocabulary=digits`.
+The response in either mode contains `label`, `confidence` and `top`.
+Digit labels are strings, including `"0"`. Check `GET /health` for `classes`
+(alphabet) and `digit_classes`. The mode comes from the active lesson because
+some letters and numbers share a handshape. Word lessons need a sequence model.
