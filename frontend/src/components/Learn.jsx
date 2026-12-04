@@ -4,60 +4,138 @@ import { useSignPredictor } from "../lib/useSignPredictor.js";
 import { useStableSign } from "../lib/useStableSign.js";
 import { getLessons, recordSignAttempt } from "../lib/api.js";
 
-// Fallback if backend lessons haven't loaded yet
-const FALLBACK_LETTERS = "ABCDEFGHIKLMNOPQRSTUVWXY".split("");
+const FALLBACK_LESSONS = [
+  { slug: "alphabet-1", title: "Alphabet 1", signs: ["A", "B", "C", "D", "E", "F", "G", "H"] },
+];
+
+function getLessonBadge(lesson) {
+  const slug = (lesson?.slug || "").toLowerCase();
+  const signs = lesson?.signs || [];
+
+  if (slug.includes("greet")) {
+    return (
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+      </svg>
+    );
+  }
+  if (slug.includes("number")) return "1 2 3";
+  if (signs.length >= 2 && signs[0].length === 1 && signs[signs.length - 1].length === 1) {
+    return `${signs[0]}–${signs[signs.length - 1]}`;
+  }
+  return "[ ]";
+}
+
+function SignHandGraphic({ sign }) {
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    setAttempt(0);
+  }, [sign]);
+
+  const raw = String(sign || "");
+  const lower = raw.toLowerCase();
+  const slugged = lower.replace(/\s+/g, "-");
+
+  const sources = [
+    `/signs/${raw}.png`,
+    `/signs/${raw}.PNG`,
+    `/signs/${lower}.png`,
+    `/signs/${slugged}.png`,
+  ];
+
+  if (!raw || attempt >= sources.length) {
+    return <span className="learn-ref-fallback">{raw}</span>;
+  }
+
+  const currentSrc = sources[attempt];
+
+  return (
+    <>
+      <img
+        key={currentSrc}
+        src={currentSrc}
+        alt=""
+        style={{ display: "none" }}
+        onError={() => setAttempt((a) => a + 1)}
+      />
+      <div
+        className="learn-ref-hand"
+        role="img"
+        aria-label={`ASL sign for ${sign}`}
+        style={{ "--sign-url": `url("${currentSrc}")` }}
+      />
+    </>
+  );
+}
 
 export default function Learn({ user }) {
   const [lessons, setLessons] = useState([]);
-  const [lessonSlug, setLessonSlug] = useState(null);
-  const [target, setTarget] = useState("A");
-  const [result, setResult] = useState(null); // "correct" | "wrong" | null
+  const [selectedSlug, setSelectedSlug] = useState("");
+  const [signIndex, setSignIndex] = useState(0);
+  const [matched, setMatched] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const lastSubmittedRef = useRef(null);
 
+  const recordedRef = useRef(false);
   const { prediction, error, onHand } = useSignPredictor();
 
-  // Fetch lessons from the backend on mount
   useEffect(() => {
     getLessons()
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setLessons(data);
-          setLessonSlug(data[0].slug);
-          if (data[0].signs?.length > 0) {
-            setTarget(data[0].signs[0]);
-          }
-        }
+        const list = Array.isArray(data) && data.length > 0 ? data : FALLBACK_LESSONS;
+        setLessons(list);
+        setSelectedSlug(list[0].slug);
       })
-      .catch((err) => console.error("Could not load lessons:", err));
+      .catch(() => {
+        setLessons(FALLBACK_LESSONS);
+        setSelectedSlug(FALLBACK_LESSONS[0].slug);
+      });
   }, []);
 
-  const currentLesson = lessons.find((l) => l.slug === lessonSlug);
-  const signs = currentLesson?.signs?.length ? currentLesson.signs : FALLBACK_LETTERS;
+  const currentLesson = lessons.find((l) => l.slug === selectedSlug) || lessons[0];
+  const signs = currentLesson?.signs || [];
+  const targetSign = signs[signIndex] || "";
+
+  function selectLesson(slug) {
+    setSelectedSlug(slug);
+    setSignIndex(0);
+    setMatched(false);
+    setSaveError("");
+    recordedRef.current = false;
+  }
+
+  function selectSign(idx) {
+    setSignIndex(idx);
+    setMatched(false);
+    setSaveError("");
+    recordedRef.current = false;
+  }
 
   useStableSign(
     prediction,
     (label) => {
-      const isCorrect = label === target;
-      setResult(isCorrect ? "correct" : "wrong");
+      if (!targetSign || label !== targetSign) return;
+      setMatched(true);
 
-      // Only POST once per accepted sign when signed in
-      if (!user?.id) return;
-      const attemptKey = `${lessonSlug || "default"}-${target}-${label}`;
-      if (lastSubmittedRef.current === attemptKey) return;
-      lastSubmittedRef.current = attemptKey;
-
-      setSaveError("");
-      recordSignAttempt(user.id, {
-        sign: target,
-        correct: isCorrect,
-        confidence: prediction?.confidence,
-        mode: "learn",
-        lesson_slug: lessonSlug || undefined,
-      }).catch((err) => {
-        console.error("Failed to record attempt:", err);
-        setSaveError("Couldn't save progress.");
-      });
+      if (user?.id && !recordedRef.current) {
+        recordedRef.current = true;
+        recordSignAttempt(user.id, {
+          sign: targetSign,
+          correct: true,
+          confidence: prediction?.confidence,
+          mode: "learn",
+          lesson_slug: currentLesson?.slug,
+        }).catch((err) => {
+          console.error("Failed to record learn attempt:", err);
+          setSaveError("Couldn't save progress.");
+        });
+      }
     },
     {
       frames: 8,
@@ -65,75 +143,80 @@ export default function Learn({ user }) {
     }
   );
 
-  const pick = (sign) => {
-    setTarget(sign);
-    setResult(null);
-    setSaveError("");
-    lastSubmittedRef.current = null;
-  };
-
-  const selectLesson = (slug) => {
-    setLessonSlug(slug);
-    const chosen = lessons.find((l) => l.slug === slug);
-    pick(chosen?.signs?.[0] || "A");
-  };
-
   return (
-    <section className="layout">
-      <CameraView onHand={onHand} />
-      <div className="panel">
-        {!user && (
-          <p className="muted">Sign in above to save your progress and streak.</p>
-        )}
+    <>
+      <section className="layout">
+        <CameraView onHand={onHand} />
 
-        {lessons.length > 0 && (
-          <div className="letters" role="group" aria-label="Choose a lesson">
-            {lessons.map((l) => (
+        <div className="panel">
+          {!user && (
+            <p className="muted">Sign in above to save your practiced signs.</p>
+          )}
+
+          {currentLesson && (
+            <p className="muted">
+              {currentLesson.title || currentLesson.slug} · {signs.length} signs
+            </p>
+          )}
+
+          <h2 className="learn-sign-title">{targetSign}</h2>
+
+          <div className="learn-ref-card">
+            <SignHandGraphic sign={targetSign} />
+            <div className="learn-ref-caption">Reference sign</div>
+          </div>
+
+          <p className="muted">Hold the sign steady for a moment.</p>
+
+          {matched && <p className="ok">Correct!</p>}
+          {error && <p className="error">{error}</p>}
+          {saveError && <p className="error">{saveError}</p>}
+
+          <div className="letters">
+            {signs.map((s, idx) => (
               <button
-                key={l.slug}
-                className={l.slug === lessonSlug ? "chip active" : "chip"}
-                onClick={() => selectLesson(l.slug)}
+                key={s}
+                type="button"
+                className={idx === signIndex ? "chip active" : "chip"}
+                onClick={() => selectSign(idx)}
               >
-                {l.title || l.slug}
+                {s}
               </button>
             ))}
           </div>
-        )}
-
-        <h2>Sign: {target}</h2>
-        <img
-          className="reference"
-          src={`/signs/${target}.png`}
-          alt={`Reference for ${target}`}
-          onError={(e) => (e.currentTarget.style.display = "none")}
-        />
-        {result === "correct" && <p className="ok">Correct!</p>}
-        {result === "wrong" && <p className="warn">Not quite. Try again.</p>}
-        {!result && <p className="muted">Hold the sign steady for a moment.</p>}
-        {error && <p className="error">{error}</p>}
-        {saveError && <p className="error">{saveError}</p>}
-
-        {result === "correct" && (
-          <button
-            className="primary"
-            onClick={() => pick(signs[(signs.indexOf(target) + 1) % signs.length])}
-          >
-            Next sign
-          </button>
-        )}
-
-        <div className="letters" role="group" aria-label="Choose a sign">
-          {signs.map((s) => (
-            <button
-              key={s}
-              className={s === target ? "chip active" : "chip"}
-              onClick={() => pick(s)}
-            >
-              {s}
-            </button>
-          ))}
         </div>
-      </div>
-    </section>
+      </section>
+
+      {lessons.length > 0 && (
+        <section className="lesson-picker" aria-label="Choose a lesson">
+          <div className="lesson-picker-header">
+            <h2 className="lesson-picker-title">Choose a lesson</h2>
+          </div>
+
+          <div className="lesson-grid">
+            {lessons.map((l) => {
+              const isSelected = l.slug === selectedSlug;
+              return (
+                <button
+                  key={l.slug}
+                  type="button"
+                  className={isSelected ? "lesson-card selected" : "lesson-card"}
+                  onClick={() => selectLesson(l.slug)}
+                >
+                  <div className="lesson-card-top">
+                    <span className="lesson-card-icon">{getLessonBadge(l)}</span>
+                    {isSelected && <span className="lesson-check" aria-hidden="true">✓</span>}
+                  </div>
+                  <div>
+                    <div className="lesson-card-title">{l.title || l.slug}</div>
+                    <div className="lesson-card-count">{l.signs?.length || 0} signs</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </>
   );
 }

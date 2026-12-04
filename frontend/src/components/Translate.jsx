@@ -28,11 +28,13 @@ export default function Translate() {
 
         <h2>Sentence</h2>
         <p className="sentence">{sentence || "Hold a sign steady to add it."}</p>
-        <div className="row">
-          <button onClick={() => setSentence((s) => s + " ")}>Space</button>
-          <button onClick={() => setSentence((s) => s.slice(0, -1))}>Delete</button>
-          <button onClick={() => setSentence("")}>Clear</button>
-          <button className="primary" onClick={speak}>Speak</button>
+        <h2>Sentence</h2>
+        <p className="sentence">{sentence || "Hold a sign steady to add it."}</p>
+        <div className="row sentence-actions">
+          <button type="button" onClick={() => setSentence((s) => s + " ")}>Space</button>
+          <button type="button" onClick={() => setSentence("")}>Clear</button>
+          <button type="button" onClick={speak}>Speak</button>
+          <button type="button" className="delete" onClick={() => setSentence((s) => s.slice(0, -1))}>Delete</button>
         </div>
       </div>
     </section>
