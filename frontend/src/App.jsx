@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import Translate from "./components/Translate.jsx";
 import Learn from "./components/Learn.jsx";
+import Quiz from "./components/Quiz.jsx";
 import Collect from "./components/Collect.jsx";
 import { getHealth, loginOrCreateUser } from "./lib/api.js";
 
-const TABS = { Translate, Learn, Collect };
+const TABS = { Translate, Learn, Quiz, Collect };
 
 export default function App() {
   const [tab, setTab] = useState("Translate");
