@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import Translate from "./components/Translate.jsx";
 import Learn from "./components/Learn.jsx";
 import Quiz from "./components/Quiz.jsx";
+import Progress from "./components/Progress.jsx";
 import Collect from "./components/Collect.jsx";
 import { getHealth, loginOrCreateUser } from "./lib/api.js";
 
-const TABS = { Translate, Learn, Quiz, Collect };
+const TABS = { Translate, Learn, Quiz, Progress, Collect };
 
 export default function App() {
   const [tab, setTab] = useState("Translate");
@@ -46,7 +47,10 @@ export default function App() {
   return (
     <main>
       <header>
-        <h1>ASL Translator &amp; Tutor</h1>
+        <div className="brand">
+          <h1>Silence</h1>
+          <p className="brand-sub">ASL Translator &amp; Tutor</p>
+        </div>
         <nav aria-label="Mode">
           {Object.keys(TABS).map((t) => (
             <button
