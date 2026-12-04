@@ -10,6 +10,7 @@ const TABS = { Translate, Learn, Quiz, Progress, Collect };
 
 export default function App() {
   const [tab, setTab] = useState("Translate");
+  const [practiceSign, setPracticeSign] = useState(null);
   const [health, setHealth] = useState(null);
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem("slt_user");
@@ -42,6 +43,11 @@ export default function App() {
   function handleLogout() {
     localStorage.removeItem("slt_user");
     setUser(null);
+  }
+
+  function handlePracticeSign(sign) {
+    setPracticeSign(sign);
+    setTab("Learn");
   }
 
   return (
@@ -97,7 +103,12 @@ export default function App() {
         </p>
       )}
 
-      <Active user={user} />
+      <Active
+        user={user}
+        initialSign={tab === "Learn" ? practiceSign : null}
+        onClearInitialSign={() => setPracticeSign(null)}
+        onPracticeSign={handlePracticeSign}
+      />
     </main>
   );
 }
