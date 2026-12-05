@@ -4,7 +4,8 @@ import { useSignPredictor } from "../lib/useSignPredictor.js";
 import { useStableSign } from "../lib/useStableSign.js";
 
 export default function Translate() {
-  const { prediction, error, onHand } = useSignPredictor();
+  const [vocabulary, setVocabulary] = useState("alphabet");
+  const { prediction, error, onHand } = useSignPredictor(vocabulary);
   const [sentence, setSentence] = useState("");
 
   useStableSign(prediction, (label) => setSentence((s) => s + label));
@@ -17,6 +18,13 @@ export default function Translate() {
     <section className="layout">
       <CameraView onHand={onHand} />
       <div className="panel">
+        <label>
+          Recognize{" "}
+          <select value={vocabulary} onChange={(event) => setVocabulary(event.target.value)}>
+            <option value="alphabet">Letters</option>
+            <option value="digits">Numbers (0–9)</option>
+          </select>
+        </label>
         <h2>Detected sign</h2>
         <p className="big-letter" aria-live="polite">
           {prediction ? prediction.label : "–"}

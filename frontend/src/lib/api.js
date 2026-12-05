@@ -13,7 +13,8 @@ async function post(path, body) {
   return res.json();
 }
 
-export const predictSign = (hand) => post("/predict", hand);
+export const predictSign = (hand, vocabulary = "alphabet") =>
+  post(vocabulary === "digits" ? "/predict?vocabulary=digits" : "/predict", hand);
 export const collectSample = (label, hand) => post("/collect", { label, ...hand });
 export const getHealth = () => fetch(`${BASE}/health`).then((r) => r.json());
 // --- Progress, Users & Lessons API ---

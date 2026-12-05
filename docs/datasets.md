@@ -67,3 +67,7 @@ Alphabet photos. The other two sources are separately recorded webcam data.
 The digit source records XY only. The digit pipeline projects the same
 wrist-relative hand onto the image plane and rescales by the projected
 wrist-to-middle-knuckle distance for both training and inference.
+
+The Numbers lesson reference diagrams show the 21 recorded hand landmarks for
+each digit. Each diagram uses the sample nearest the median centered and scaled
+pose from that digit's pinned mtkyaw04 recording file above.
