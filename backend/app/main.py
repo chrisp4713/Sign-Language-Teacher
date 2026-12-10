@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from . import model
-from .db import Base, SessionLocal, engine
+from .db import SessionLocal
 from .features import N_FEATURES, landmarks_to_features
 from .routers import lessons, users
 from .seed import seed_lessons
@@ -17,9 +17,7 @@ from .seed import seed_lessons
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Dev convenience: create tables and sync lessons on startup.
-    # (When the schema starts changing on a shared database, switch to Alembic migrations.)
-    Base.metadata.create_all(engine)
+    # Tables come from migrations (`alembic upgrade head`); startup only syncs lessons.
     with SessionLocal() as db:
         seed_lessons(db)
     yield

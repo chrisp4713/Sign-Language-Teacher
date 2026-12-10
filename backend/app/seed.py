@@ -23,7 +23,13 @@ def seed_lessons(db: Session) -> None:
         lesson.title = item["title"]
         lesson.description = item.get("description", "")
         lesson.position = position
-        lesson.signs = [
-            LessonSign(sign=sign.strip().upper(), position=i) for i, sign in enumerate(item["signs"])
-        ]
+        # Reuse existing rows so a restart never re-inserts a (lesson_id, sign) pair.
+        existing = {ls.sign: ls for ls in lesson.signs}
+        signs = []
+        for i, raw in enumerate(item["signs"]):
+            key = raw.strip().upper()
+            row = existing.get(key) or LessonSign(sign=key)
+            row.position = i
+            signs.append(row)
+        lesson.signs = signs
     db.commit()
