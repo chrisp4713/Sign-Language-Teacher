@@ -15,6 +15,7 @@ asl-app/
 cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+alembic upgrade head       # create or update the database tables
 uvicorn app.main:app --reload --port 8000
 ```
 Check http://localhost:8000/health. The bundled models expose 24 static letters in `classes` and 10 digits in `digit_classes`. Use Python 3.11 or 3.12 for the pinned scikit-learn version. See [model evaluation and rebuilding](docs/datasets.md#bundled-models).
