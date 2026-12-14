@@ -870,7 +870,113 @@ button.quiz-start-btn:hover:not(:disabled) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* ASL Hangman Tab */
+.hangman-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
 
+.hangman-word {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.hangman-slot {
+  width: 42px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  border-bottom: 3.5px solid var(--ink);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.hangman-slot.revealed {
+  background: #eef2fc;
+}
+
+.hangman-slot.missed {
+  background: #fff5a8;
+  color: #b45309;
+}
+
+.hangman-stage {
+  background: #eef2fc;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 1rem;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 190px;
+}
+
+.hangman-svg {
+  width: 100%;
+  max-width: 220px;
+  height: 185px;
+}
+
+.hangman-svg line,
+.hangman-svg circle {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.hangman-svg .hangman-part {
+  stroke: #009eb0;
+}
+
+.hangman-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+.hangman-board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.hangman-key {
+  padding: 0.7rem 0;
+  border-radius: 12px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.hangman-key.hit {
+  background: var(--accent);
+  border-color: var(--ink);
+  color: var(--ink);
+  opacity: 1;
+}
+
+.hangman-key.miss {
+  background: #e9edf5;
+  border-color: #cbd5e1;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+@media (max-width: 760px) {
+  .hangman-board {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * {
