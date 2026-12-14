@@ -28,6 +28,10 @@ export default function CameraView({ onHand }) {
         stream = await navigator.mediaDevices.getUserMedia({
           video: { width: 640, height: 480, facingMode: "user" },
         });
+        if (stopped) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
         const video = videoRef.current;
         video.srcObject = stream;
         await video.play();
@@ -39,7 +43,10 @@ export default function CameraView({ onHand }) {
           runningMode: "VIDEO",
           numHands: 1,
         });
-        if (stopped) return;
+        if (stopped) {
+          landmarker.close();
+          return;
+        }
         setStatus("");
 
         const canvas = canvasRef.current;

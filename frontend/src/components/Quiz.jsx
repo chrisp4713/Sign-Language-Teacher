@@ -8,7 +8,7 @@ const FALLBACK_LESSONS = [
   { slug: "alphabet-1", title: "Alphabet 1", signs: ["A", "B", "C", "D", "E", "F", "G", "H"] },
 ];
 
-const SUPPORTED_SLUGS = ["alphabet-1", "alphabet-2", "alphabet-3"];
+const SUPPORTED_SLUGS = ["alphabet-1", "alphabet-2", "alphabet-3", "numbers"];
 
 function isLessonLocked(lesson) {
   return !SUPPORTED_SLUGS.includes((lesson?.slug || "").toLowerCase());
@@ -98,7 +98,6 @@ export default function Quiz({ user }) {
   const [lockedNotice, setLockedNotice] = useState("");
 
   const answeredRef = useRef(false);
-  const { prediction, error, onHand } = useSignPredictor();
 
   useEffect(() => {
     getLessons()
@@ -115,12 +114,13 @@ export default function Quiz({ user }) {
   }, []);
 
   const currentLesson = lessons.find((l) => l.slug === selectedSlug) || lessons[0];
+  const { prediction, error, onHand } = useSignPredictor(currentLesson?.slug === "numbers" ? "digits" : "alphabet");
   const targetSign = queue[index];
 
   function selectLesson(lesson) {
     if (isLessonLocked(lesson)) {
       setLockedNotice(
-        `${lesson.title || lesson.slug} is locked for this iteration — we plan to add Numbers and Greetings in the next iteration!`
+        `${lesson.title || lesson.slug} is not available yet.`
       );
       return;
     }
