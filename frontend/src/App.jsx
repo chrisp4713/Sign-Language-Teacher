@@ -5,8 +5,10 @@ import Quiz from "./components/Quiz.jsx";
 import Progress from "./components/Progress.jsx";
 import Collect from "./components/Collect.jsx";
 import { getHealth, loginOrCreateUser } from "./lib/api.js";
+import Hangman from "./components/Hangman.jsx";
 
-const TABS = { Translate, Learn, Quiz, Progress, Collect };
+const TABS = { Translate, Learn, Quiz, Hangman, Progress, Collect };
+
 
 export default function App() {
   const [tab, setTab] = useState("Translate");
