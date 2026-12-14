@@ -26,3 +26,10 @@ def landmarks_to_features(landmarks, handedness: str = "Right") -> np.ndarray:
         scale = 1.0
     pts /= scale
     return pts.flatten()
+
+
+def planar_features(features: np.ndarray) -> np.ndarray:
+    """Project the canonical hand onto the image plane for the 2D digit model."""
+    points = features.reshape(N_LANDMARKS, 3)[:, :2]
+    scale = np.linalg.norm(points[MIDDLE_FINGER_MCP])
+    return (points / max(scale, 1e-6)).flatten()

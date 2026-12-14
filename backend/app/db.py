@@ -5,13 +5,19 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
 
 # SQLite file for local dev. For PostgreSQL set e.g.
 #   DATABASE_URL=postgresql+psycopg://user:password@host:5432/dbname
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{ROOT / 'data' / 'app.db'}")
-if DATABASE_URL.startswith("postgres://"):  # some hosts (Render, Heroku) hand out this form
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+# Hosts such as Render hand out postgres:// or postgresql:// URLs. Point both at psycopg 3.
+for _prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(_prefix):
+        DATABASE_URL = DATABASE_URL.replace(_prefix, "postgresql+psycopg://", 1)
+        break
 
 _is_sqlite = DATABASE_URL.startswith("sqlite")
 _engine_kwargs = {}

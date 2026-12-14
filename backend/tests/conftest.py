@@ -13,7 +13,8 @@ from app.main import app
 @pytest.fixture()
 def client():
     Base.metadata.drop_all(engine)
-    with TestClient(app) as c:  # entering the context runs the lifespan: create tables + seed lessons
+    Base.metadata.create_all(engine)
+    with TestClient(app) as c:  # entering the context runs the lifespan: seed lessons
         yield c
 
 
